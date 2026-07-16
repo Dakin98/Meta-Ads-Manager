@@ -3,10 +3,12 @@ name = "meta-ads-automation"
 version = "0.1.0"
 description = "Automates Meta Ads campaign creation across message/creative/audience testing phases via the meta-ads-mcp server."
 requires-python = ">=3.10"
+license = { text = "MIT" }
 dependencies = [
     "mcp>=1.2.0",
     "click>=8.1",
     "python-dotenv>=1.0",
+    "requests>=2.31",
 ]
 
 [project.optional-dependencies]
@@ -14,10 +16,11 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 meta-ads = "meta_ads_automation.cli:cli"
+meta-ads-mcp = "meta_ads_mcp.server:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["meta_ads_automation*"]
+include = ["meta_ads_automation*", "meta_ads_mcp*"]

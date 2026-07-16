@@ -44,24 +44,30 @@ class PhaseThresholds:
 
 @dataclass(frozen=True)
 class Settings:
-    mcp_url: str
-    pipeboard_token: str
+    # How to launch the (local, open-source) meta_ads_mcp server. Defaults to
+    # spawning it in-process via `python -m meta_ads_mcp`; override
+    # MCP_SERVER_COMMAND/MCP_SERVER_ARGS if you run it some other way
+    # (a different interpreter, a packaged binary, etc).
+    mcp_command: str
+    mcp_args: list[str]
+    access_token: str
+    graph_api_version: str
     ad_account_id: str
     page_id: str
     pixel_id: str | None
     db_path: str
     thresholds: PhaseThresholds = field(default_factory=PhaseThresholds)
 
-    @property
-    def authenticated_mcp_url(self) -> str:
-        separator = "&" if "?" in self.mcp_url else "?"
-        return f"{self.mcp_url}{separator}token={self.pipeboard_token}"
-
 
 def load_settings() -> Settings:
+    import sys
+
+    default_args = "-m,meta_ads_mcp"
     return Settings(
-        mcp_url=os.environ.get("META_ADS_MCP_URL", "https://meta-ads.mcp.pipeboard.co/"),
-        pipeboard_token=_require("PIPEBOARD_TOKEN"),
+        mcp_command=os.environ.get("MCP_SERVER_COMMAND", sys.executable),
+        mcp_args=os.environ.get("MCP_SERVER_ARGS", default_args).split(","),
+        access_token=_require("META_ACCESS_TOKEN"),
+        graph_api_version=os.environ.get("META_GRAPH_API_VERSION", "v21.0"),
         ad_account_id=_act_id(_require("META_AD_ACCOUNT_ID")),
         page_id=_require("META_PAGE_ID"),
         pixel_id=os.environ.get("META_PIXEL_ID"),

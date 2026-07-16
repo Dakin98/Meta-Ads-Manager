@@ -1,8 +1,16 @@
 # Meta Ads Campaign Automation
 
 Automates Meta (Facebook/Instagram) Ads campaign creation across a
-message → creative → audience testing funnel, driven through the
-[`meta-ads-mcp`](https://github.com/pipeboard-co/meta-ads-mcp) MCP server.
+message → creative → audience testing funnel.
+
+Two packages, both in this repo, both MIT-licensed:
+
+- **`meta_ads_mcp/`** — a small, open-source MCP server that talks directly
+  to the Meta Graph API (`graph.facebook.com`) using your own access token.
+  No third-party hosted service, no external SaaS dependency. Runs locally,
+  spawned as a subprocess over stdio.
+- **`meta_ads_automation/`** — the phase-testing logic (CLI, state
+  tracking, winner selection) that drives the MCP server.
 
 ## The 4 phases
 
@@ -26,12 +34,17 @@ straight out of local state, so you never have to copy-paste IDs by hand.
 ```bash
 pip install -e .
 cp .env.example .env
-# fill in PIPEBOARD_TOKEN, META_AD_ACCOUNT_ID, META_PAGE_ID, META_PIXEL_ID
+# fill in META_ACCESS_TOKEN, META_AD_ACCOUNT_ID, META_PAGE_ID, META_PIXEL_ID
 ```
 
-Get a Pipeboard token at https://pipeboard.co/api-tokens (this is what
-authenticates you against the hosted `meta-ads-mcp` server — no local MCP
-process to run).
+`META_ACCESS_TOKEN` is a Meta access token with `ads_management` permission
+on your ad account — a long-lived user token or, better for anything
+running unattended, a System User token from your
+[Business Settings](https://business.facebook.com/settings/system-users)
+(these don't expire on a schedule the way user tokens do). Nothing is sent
+anywhere except `graph.facebook.com`; the `meta_ads_mcp` server is spawned
+locally on demand (`python -m meta_ads_mcp`) and exits when the command
+finishes — there's no persistent process to manage.
 
 State (which campaigns/ad sets/ads belong to which phase, their metrics,
 and winners) is kept in a local SQLite file (`META_ADS_DB_PATH`, default
@@ -133,6 +146,28 @@ ramp-up / CBO structure for the scaling campaign hasn't been decided yet.
 meta-ads status <phase-id>
 ```
 
+## The MCP server standalone
+
+`meta_ads_mcp` is a general-purpose Meta Ads MCP server, independent of the
+phase-testing automation — point any MCP client (Claude Desktop, Claude
+Code, etc.) at it if you just want conversational campaign management:
+
+```json
+{
+  "mcpServers": {
+    "meta-ads": {
+      "command": "python",
+      "args": ["-m", "meta_ads_mcp"],
+      "env": { "META_ACCESS_TOKEN": "..." }
+    }
+  }
+}
+```
+
+Exposed tools: `create_campaign`, `get_campaigns`, `create_adset`,
+`get_adsets`, `update_adset`, `upload_ad_image`, `create_ad_creative`,
+`update_ad_creative`, `create_ad`, `get_ads`, `update_ad`, `get_insights`.
+
 ## Tests
 
 ```bash
@@ -140,5 +175,6 @@ pip install -e ".[dev]"  # or: pip install pytest
 pytest
 ```
 
-Tests cover the pure batching/winner-selection logic (`selection.py`) and
-the SQLite state store; they don't hit the network or Meta's API.
+Tests cover the pure batching/winner-selection logic (`selection.py`), the
+SQLite state store, and the Graph API request-building in `meta_ads_mcp`
+(mocked HTTP — nothing here hits the network or a real Meta account).
